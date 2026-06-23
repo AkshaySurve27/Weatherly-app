@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Weatherly"
+version = "1.0.0"
+id = "artifacts/weatherly"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18705
+
+[services.development]
+run = "pnpm --filter @workspace/weatherly run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/weatherly", "run", "build" ]
+publicDir = "artifacts/weatherly/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18705"
+BASE_PATH = "/"
