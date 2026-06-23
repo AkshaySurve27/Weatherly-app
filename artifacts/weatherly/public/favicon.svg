@@ -1,3 +1,22 @@
-<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="180" height="180" rx="36" fill="#FF3C00"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </radialGradient>
+    <linearGradient id="cloud" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+  </defs>
+  <circle cx="40" cy="21" r="12" fill="url(#sun)"/>
+  <line x1="40" y1="5" x2="40" y2="2" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="53" y1="9" x2="56" y2="6" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="58" y1="21" x2="62" y2="21" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="53" y1="33" x2="56" y2="36" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="27" y1="9" x2="24" y2="6" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="2" y="34" width="46" height="22" rx="11" fill="url(#cloud)"/>
+  <circle cx="13" cy="35" r="10" fill="url(#cloud)"/>
+  <circle cx="30" cy="30" r="13" fill="url(#cloud)"/>
+  <circle cx="42" cy="35" r="9" fill="url(#cloud)"/>
 </svg>

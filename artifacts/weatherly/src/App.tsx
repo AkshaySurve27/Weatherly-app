@@ -11,6 +11,7 @@ import { ErrorMessage } from "./components/ErrorMessage";
 import { WelcomeScreen } from "./components/WelcomeScreen";
 import { UnitToggle } from "./components/UnitToggle";
 import { ThemeToggle } from "./components/ThemeToggle";
+import { WeatherParticles } from "./components/WeatherParticles";
 import { groupForecastByDay, buildChartData, getWeatherTheme } from "./utils/weather";
 import type { FavoriteCity } from "./hooks/useWeather";
 
@@ -18,12 +19,12 @@ const THEME_GRADIENTS: Record<string, string> = {
   sunny: "from-amber-400 via-orange-400 to-yellow-500",
   cloudy: "from-slate-500 via-gray-500 to-slate-600",
   rainy: "from-blue-600 via-indigo-600 to-blue-800",
-  snowy: "from-blue-200 via-slate-300 to-blue-400",
+  snowy: "from-sky-300 via-slate-300 to-blue-400",
   default: "from-indigo-500 via-purple-600 to-blue-700",
 };
 
 const THEME_BG_DARK: Record<string, string> = {
-  sunny: "from-amber-900 via-orange-900 to-yellow-950",
+  sunny: "from-amber-900 via-orange-950 to-yellow-950",
   cloudy: "from-slate-900 via-gray-900 to-slate-950",
   rainy: "from-blue-950 via-indigo-950 to-slate-950",
   snowy: "from-slate-900 via-blue-950 to-slate-950",
@@ -68,23 +69,33 @@ export default function App() {
     : null;
 
   return (
-    <div className={`min-h-screen bg-gradient-to-br ${gradient} transition-all duration-700`}>
-      {/* Animated background orbs */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-white/5 blur-3xl animate-pulse" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full bg-white/5 blur-3xl animate-pulse" style={{ animationDelay: "1s" }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-white/3 blur-3xl" />
+    <div className={`min-h-screen bg-gradient-to-br ${gradient} transition-all duration-1000`}>
+      {/* Background orbs */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute -top-48 -right-48 w-[500px] h-[500px] rounded-full bg-white/4 blur-3xl animate-orb-drift" />
+        <div className="absolute -bottom-48 -left-48 w-[500px] h-[500px] rounded-full bg-white/4 blur-3xl animate-orb-drift" style={{ animationDelay: "4s", animationDirection: "reverse" }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full bg-white/2 blur-3xl animate-orb-drift" style={{ animationDelay: "8s" }} />
       </div>
 
-      <div className="relative z-10 min-h-screen">
-        {/* Header */}
-        <header className="sticky top-0 z-50 backdrop-blur-xl bg-black/10 border-b border-white/10">
-          <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-4">
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className="text-2xl">🌤️</span>
+      {/* Weather-based visual effects */}
+      <WeatherParticles theme={weatherTheme} />
+
+      <div className="relative z-10 min-h-screen flex flex-col">
+        {/* ── Header ── */}
+        <header className="sticky top-0 z-50 backdrop-blur-xl bg-black/10 border-b border-white/10 shadow-sm">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center gap-3">
+            {/* Logo */}
+            <a
+              href="/"
+              aria-label="Weatherly home"
+              className="flex items-center gap-2 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-lg"
+            >
+              <span className="text-2xl" role="img" aria-hidden="true">🌤️</span>
               <span className="font-black text-white text-xl tracking-tight hidden sm:block">Weatherly</span>
-            </div>
-            <div className="flex-1">
+            </a>
+
+            {/* Search */}
+            <div className="flex-1 min-w-0">
               <SearchBar
                 onSearch={searchByCity}
                 onDetectLocation={detectLocation}
@@ -93,30 +104,40 @@ export default function App() {
                 loading={loading}
               />
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+
+            {/* Controls */}
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               <UnitToggle unit={unit} onToggle={toggleUnit} />
               <ThemeToggle theme={theme} onToggle={toggleTheme} />
             </div>
           </div>
         </header>
 
-        {/* Main content */}
-        <main className="max-w-6xl mx-auto px-4 py-6 space-y-5">
-          {/* Error */}
+        {/* ── Main content ── */}
+        <main
+          id="main-content"
+          className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-4"
+          aria-live="polite"
+          aria-atomic="false"
+        >
+          {/* Error banner */}
           {error && (
-            <ErrorMessage message={error} onDismiss={() => setError(null)} />
+            <ErrorMessage
+              message={error}
+              onDismiss={() => setError(null)}
+            />
           )}
 
-          {/* Loading */}
+          {/* Loading skeleton */}
           {loading && <LoadingSpinner />}
 
-          {/* Welcome screen */}
+          {/* Welcome empty state */}
           {!loading && !current && !error && (
             <WelcomeScreen onDetectLocation={detectLocation} />
           )}
 
-          {/* Favorites bar (always visible when present) */}
-          {favorites.length > 0 && (
+          {/* Favourites bar — always shown when saved */}
+          {!loading && favorites.length > 0 && (
             <FavoritesPanel
               favorites={favorites}
               onSelect={searchByCity}
@@ -124,10 +145,10 @@ export default function App() {
             />
           )}
 
-          {/* Weather content */}
+          {/* ── Weather data ── */}
           {!loading && current && (
             <>
-              {/* Current weather */}
+              {/* Current conditions */}
               <CurrentWeatherCard
                 weather={current}
                 unit={unit}
@@ -137,16 +158,16 @@ export default function App() {
 
               {/* 5-day forecast */}
               {dailyForecasts.length > 0 && (
-                <div>
-                  <h2 className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-3 px-1">
+                <section aria-label="5-day forecast">
+                  <h2 className="text-white/55 text-xs font-bold uppercase tracking-widest mb-3 px-0.5">
                     5-Day Forecast
                   </h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
                     {dailyForecasts.map((day, i) => (
                       <ForecastCard key={day.date} forecast={day} unit={unit} index={i} />
                     ))}
                   </div>
-                </div>
+                </section>
               )}
 
               {/* Analytics charts */}
@@ -157,11 +178,24 @@ export default function App() {
           )}
         </main>
 
-        {/* Footer */}
-        <footer className="max-w-6xl mx-auto px-4 py-6 text-center">
-          <p className="text-white/30 text-xs">
-            Powered by <span className="text-white/50 font-medium">OpenWeatherMap</span> · Data updates every 10 minutes
-          </p>
+        {/* ── Footer ── */}
+        <footer className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 border-t border-white/8">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p className="text-white/25 text-xs">
+              Data by{" "}
+              <a
+                href="https://openweathermap.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-white/45 hover:text-white/70 transition-colors underline-offset-2 hover:underline"
+              >
+                OpenWeatherMap
+              </a>
+            </p>
+            <p className="text-white/20 text-xs">
+              Built with React · TypeScript · Tailwind CSS · Recharts
+            </p>
+          </div>
         </footer>
       </div>
     </div>

@@ -9,6 +9,7 @@ import {
   CartesianGrid,
   BarChart,
   Bar,
+  ReferenceLine,
 } from "recharts";
 import type { ChartDataPoint, TemperatureUnit } from "../types/weather";
 
@@ -19,15 +20,15 @@ interface WeatherChartsProps {
 
 type ChartTab = "temperature" | "humidity" | "wind";
 
-const TABS: { key: ChartTab; label: string; emoji: string }[] = [
-  { key: "temperature", label: "Temperature", emoji: "🌡️" },
-  { key: "humidity", label: "Humidity", emoji: "💧" },
-  { key: "wind", label: "Wind Speed", emoji: "💨" },
+const TABS: { key: ChartTab; label: string; emoji: string; color: string }[] = [
+  { key: "temperature", label: "Temperature", emoji: "🌡️", color: "#f97316" },
+  { key: "humidity", label: "Humidity", emoji: "💧", color: "#38bdf8" },
+  { key: "wind", label: "Wind", emoji: "💨", color: "#a78bfa" },
 ];
 
 interface CustomTooltipProps {
   active?: boolean;
-  payload?: Array<{ value: number; name: string }>;
+  payload?: Array<{ value: number }>;
   label?: string;
   tab: ChartTab;
   unit: TemperatureUnit;
@@ -41,10 +42,12 @@ function CustomTooltip({ active, payload, label, tab, unit }: CustomTooltipProps
   else if (tab === "humidity") display = `${val}%`;
   else display = unit === "fahrenheit" ? `${val} mph` : `${val} km/h`;
 
+  const tabInfo = TABS.find((t) => t.key === tab)!;
+
   return (
-    <div className="bg-gray-900/95 backdrop-blur border border-white/20 rounded-xl px-3 py-2 shadow-xl">
-      <p className="text-white/50 text-xs mb-0.5">{label}</p>
-      <p className="text-white font-bold text-sm">{display}</p>
+    <div className="bg-gray-950/95 backdrop-blur border border-white/15 rounded-xl px-3 py-2.5 shadow-xl pointer-events-none">
+      <p className="text-white/40 text-xs mb-1">{label}</p>
+      <p className="font-bold text-sm" style={{ color: tabInfo.color }}>{display}</p>
     </div>
   );
 }
@@ -52,80 +55,124 @@ function CustomTooltip({ active, payload, label, tab, unit }: CustomTooltipProps
 export function WeatherCharts({ data, unit }: WeatherChartsProps) {
   const [activeTab, setActiveTab] = useState<ChartTab>("temperature");
 
-  const colorMap: Record<ChartTab, { stroke: string; fill: string; bar: string }> = {
-    temperature: { stroke: "#f97316", fill: "rgba(249,115,22,0.2)", bar: "#f97316" },
-    humidity: { stroke: "#38bdf8", fill: "rgba(56,189,248,0.2)", bar: "#38bdf8" },
-    wind: { stroke: "#a78bfa", fill: "rgba(167,139,250,0.2)", bar: "#a78bfa" },
-  };
-
-  const c = colorMap[activeTab];
+  const tabInfo = TABS.find((t) => t.key === activeTab)!;
 
   const formatted = data.map((d) => ({
     ...d,
-    label: `${d.date} ${d.time}`,
     display: d.time,
   }));
 
+  // Compute avg for reference line
+  const values = formatted.map((d) =>
+    activeTab === "temperature" ? d.temp : activeTab === "humidity" ? d.humidity : d.windSpeed
+  );
+  const avg = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+
   return (
-    <div className="glass-card rounded-3xl p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-white font-bold text-lg">Analytics</h2>
-        <div className="flex gap-1 p-1 rounded-xl bg-white/10 border border-white/15">
+    <section aria-label="Weather analytics charts" className="glass-card rounded-3xl p-5 md:p-6 animate-slide-up">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-5 gap-3">
+        <div>
+          <h2 className="text-white font-bold text-base">Analytics</h2>
+          <p className="text-white/40 text-xs mt-0.5">Next 48 hours · 3-hour intervals</p>
+        </div>
+        <div
+          role="tablist"
+          aria-label="Select chart type"
+          className="flex gap-1 p-1 rounded-xl bg-white/8 border border-white/10"
+        >
           {TABS.map((tab) => (
             <button
               key={tab.key}
+              role="tab"
+              aria-selected={activeTab === tab.key}
               data-testid={`button-chart-tab-${tab.key}`}
               onClick={() => setActiveTab(tab.key)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                 activeTab === tab.key
-                  ? "bg-white/90 text-gray-800"
-                  : "text-white/60 hover:text-white"
+                  ? "bg-white/90 text-gray-900 shadow-sm"
+                  : "text-white/55 hover:text-white"
               }`}
             >
-              <span className="mr-1">{tab.emoji}</span>
+              <span aria-hidden="true" className="mr-1">{tab.emoji}</span>
               <span className="hidden sm:inline">{tab.label}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="h-52" data-testid="chart-weather-analytics">
+      {/* Chart */}
+      <div
+        className="h-52 md:h-60"
+        data-testid="chart-weather-analytics"
+        role="img"
+        aria-label={`${tabInfo.label} chart for next 48 hours`}
+      >
         <ResponsiveContainer width="100%" height="100%">
           {activeTab === "humidity" ? (
-            <BarChart data={formatted} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-              <XAxis dataKey="display" tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 10 }} axisLine={false} tickLine={false} interval={2} />
-              <YAxis tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} />
-              <Tooltip content={<CustomTooltip tab={activeTab} unit={unit} />} />
-              <Bar dataKey="humidity" fill={c.bar} radius={[4, 4, 0, 0]} maxBarSize={24} />
+            <BarChart data={formatted} margin={{ top: 8, right: 4, left: -24, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+              <XAxis
+                dataKey="display"
+                tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 10, fontFamily: "Inter" }}
+                axisLine={false}
+                tickLine={false}
+                interval={3}
+              />
+              <YAxis
+                tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 10, fontFamily: "Inter" }}
+                axisLine={false}
+                tickLine={false}
+                domain={[0, 100]}
+                tickFormatter={(v) => `${v}%`}
+              />
+              <Tooltip content={<CustomTooltip tab={activeTab} unit={unit} />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+              <ReferenceLine y={avg} stroke="rgba(255,255,255,0.2)" strokeDasharray="4 4" label={{ value: `avg ${avg}%`, fill: "rgba(255,255,255,0.3)", fontSize: 10 }} />
+              <Bar dataKey="humidity" fill={tabInfo.color} radius={[4, 4, 0, 0]} maxBarSize={20} opacity={0.85} />
             </BarChart>
           ) : (
-            <AreaChart data={formatted} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
+            <AreaChart data={formatted} margin={{ top: 8, right: 4, left: -24, bottom: 0 }}>
               <defs>
                 <linearGradient id={`grad-${activeTab}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={c.stroke} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={c.stroke} stopOpacity={0} />
+                  <stop offset="0%" stopColor={tabInfo.color} stopOpacity={0.35} />
+                  <stop offset="100%" stopColor={tabInfo.color} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-              <XAxis dataKey="display" tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 10 }} axisLine={false} tickLine={false} interval={2} />
-              <YAxis tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <Tooltip content={<CustomTooltip tab={activeTab} unit={unit} />} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+              <XAxis
+                dataKey="display"
+                tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 10, fontFamily: "Inter" }}
+                axisLine={false}
+                tickLine={false}
+                interval={3}
+              />
+              <YAxis
+                tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 10, fontFamily: "Inter" }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v) => activeTab === "temperature" ? `${v}°` : `${v}`}
+              />
+              <Tooltip content={<CustomTooltip tab={activeTab} unit={unit} />} cursor={{ stroke: "rgba(255,255,255,0.15)", strokeWidth: 1 }} />
+              <ReferenceLine
+                y={avg}
+                stroke="rgba(255,255,255,0.15)"
+                strokeDasharray="4 4"
+              />
               <Area
                 type="monotone"
                 dataKey={activeTab === "temperature" ? "temp" : "windSpeed"}
-                stroke={c.stroke}
+                stroke={tabInfo.color}
                 fill={`url(#grad-${activeTab})`}
                 strokeWidth={2.5}
                 dot={false}
-                activeDot={{ r: 5, fill: c.stroke, stroke: "white", strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: tabInfo.color, stroke: "white", strokeWidth: 2 }}
+                isAnimationActive={true}
+                animationDuration={600}
               />
             </AreaChart>
           )}
         </ResponsiveContainer>
       </div>
-
-      <p className="text-white/30 text-xs mt-3 text-center">Showing next 48 hours · 3-hour intervals</p>
-    </div>
+    </section>
   );
 }
