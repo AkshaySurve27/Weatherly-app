@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useEffect, useRef } from "react";
 import { useWeather } from "./hooks/useWeather";
 import { useTheme } from "./hooks/useTheme";
 import { SearchBar } from "./components/SearchBar";
@@ -50,6 +50,26 @@ export default function App() {
     clearHistory,
     setError,
   } = useWeather();
+
+  // ── URL param: auto-load city from ?city= on first render ──
+  const didBootstrap = useRef(false);
+  useEffect(() => {
+    if (didBootstrap.current) return;
+    didBootstrap.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const cityParam = params.get("city");
+    if (cityParam) {
+      searchByCity(cityParam);
+    }
+  }, [searchByCity]);
+
+  // ── URL param: keep ?city= in sync with loaded city ──
+  useEffect(() => {
+    if (!current) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("city", current.name);
+    window.history.replaceState({}, "", url.toString());
+  }, [current]);
 
   const weatherTheme = current ? getWeatherTheme(current.weather[0].main) : "default";
   const gradient = theme === "dark" ? THEME_BG_DARK[weatherTheme] : THEME_GRADIENTS[weatherTheme];

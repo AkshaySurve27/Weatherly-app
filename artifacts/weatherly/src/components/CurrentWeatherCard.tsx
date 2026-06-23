@@ -2,6 +2,7 @@ import { Droplets, Wind, Gauge, Eye, Sunrise, Sunset, Thermometer, Heart } from 
 import type { CurrentWeather, TemperatureUnit } from "../types/weather";
 import { formatTemp, formatWindSpeed, formatPressure, formatVisibility, formatTime, getHumidityLabel } from "../utils/weather";
 import { getWeatherIconUrl } from "../services/weatherApi";
+import { ShareButton } from "./ShareButton";
 
 interface CurrentWeatherCardProps {
   weather: CurrentWeather;
@@ -43,18 +44,28 @@ export function CurrentWeatherCard({ weather, unit, isFavorite, onToggleFavorite
                 {weather.sys.country} &nbsp;·&nbsp; {today}
               </p>
             </div>
-            <button
-              data-testid="button-toggle-favorite"
-              onClick={onToggleFavorite}
-              aria-label={isFavorite ? `Remove ${weather.name} from favorites` : `Add ${weather.name} to favorites`}
-              aria-pressed={isFavorite}
-              className="flex-shrink-0 p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-90 transition-all border border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-            >
-              <Heart
-                size={18}
-                className={`transition-all ${isFavorite ? "text-red-400 fill-red-400 scale-110" : "text-white/50"}`}
+
+            {/* Action buttons */}
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <ShareButton
+                cityName={weather.name}
+                country={weather.sys.country}
+                temperature={formatTemp(weather.main.temp, unit)}
+                condition={condition.description}
               />
-            </button>
+              <button
+                data-testid="button-toggle-favorite"
+                onClick={onToggleFavorite}
+                aria-label={isFavorite ? `Remove ${weather.name} from favorites` : `Add ${weather.name} to favorites`}
+                aria-pressed={isFavorite}
+                className="flex-shrink-0 p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-90 transition-all border border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                <Heart
+                  size={18}
+                  className={`transition-all ${isFavorite ? "text-red-400 fill-red-400 scale-110" : "text-white/50"}`}
+                />
+              </button>
+            </div>
           </div>
 
           {/* Temperature + icon */}
@@ -70,7 +81,7 @@ export function CurrentWeatherCard({ weather, unit, isFavorite, onToggleFavorite
               <p
                 data-testid="text-temperature"
                 className="text-6xl md:text-7xl font-black text-white tracking-tighter leading-none"
-                aria-label={`${formatTemp(weather.main.temp, unit)}`}
+                aria-label={formatTemp(weather.main.temp, unit)}
               >
                 {formatTemp(weather.main.temp, unit)}
               </p>
