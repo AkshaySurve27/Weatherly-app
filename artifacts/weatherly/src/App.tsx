@@ -91,7 +91,7 @@ export default function App() {
               className="flex items-center gap-2 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-lg"
             >
               <span className="text-2xl" role="img" aria-hidden="true">🌤️</span>
-              <span className="font-black text-white text-xl tracking-tight hidden sm:block">Weatherly</span>
+              <span className="font-black text-white text-xl tracking-tight hidden sm:block">Weatherly.com</span>
             </a>
 
             {/* Search */}
